@@ -109,8 +109,8 @@ def _f2t_row(date, desc, teacher, fid, status_title, status_cls, response=None, 
 
 
 F2T_HTML = f"""<html><body>
-<select name='work_type'><option>(тип роботи)</option><option>Лабораторна робота</option><option>Практична робота</option></select>
-<select name='work_subj'><option>(дисципліна)</option><option>Операційні системи</option><option>Політологія</option><option>Екологія</option><option>Інша</option></select>
+<select name='work_type'><option value='other'>(тип роботи)</option><option value='lab'>Лабораторна робота</option><option value='pract'>Практична робота</option></select>
+<select name='work_subj'><option value='-1'>(дисципліна)</option><option value='1605'>Операційні системи</option><option value='1629'>Політологія</option><option value='1680'>Екологія</option><option value='-1'>Інша</option></select>
 <table class='table-bordered'>
 <tr><th>Дата</th><th>Опис файлу</th><th>Викладач</th><th>Файл</th><th></th><th>Розмір</th><th>Вид.</th><th>Статус</th></tr>
 {_f2t_row("01.12.2026 10:00", "Лабораторна робота 2 - Операційні системи", "Викл А.Б.", 11, "Надісланий", "fa-file-circle-question")}
@@ -176,3 +176,109 @@ def test_test_results():
 def test_test_attempts_without_ip():
     (attempt,) = parsers.parse_test_attempts(ATTEMPTS_HTML)
     assert attempt.to_dict() == {"date": "2026-10-15 12:59:07", "grade": 4.0, "score": 80.0}
+
+
+def test_file_express_form_ids_and_dry_run_send(tmp_path, monkeypatch):
+    import pytest
+    from jetiq.client import JetIQClient, JetIQError, _format_upload_title
+
+    fe = parsers.parse_file_express(F2T_HTML)
+    assert fe.subject_ids == {"Операційні системи": "1605", "Політологія": "1629", "Екологія": "1680"}
+    assert fe.work_type_codes == {"lab": "Лабораторна робота", "pract": "Практична робота"}
+    assert _format_upload_title("lab", "Лабораторна робота", 5, "Операційні системи") == "Лабораторна робота 5 - Операційні системи"
+    assert _format_upload_title("kurs-r", "Курсова робота", 2, "Політологія") == "Курсова робота - Політологія"
+    assert _format_upload_title("other", "Інше", None, "Екологія") == "Файл з предмету: Екологія"
+
+    report = tmp_path / "lab5.pdf"
+    report.write_bytes(b"%PDF-1.4 test")
+
+    client = JetIQClient(cookies={"PHPSESSID": "dummy"})
+    monkeypatch.setattr(client, "file_express", lambda: fe)
+    monkeypatch.setattr(client, "find_teachers", lambda q: [{"id": "777", "name": "Викл А.Б."}])
+
+    # Робота №2 уже надіслана -> блокується без allow_duplicate
+    with pytest.raises(JetIQError, match="вже надсилалась"):
+        client.send_file_express(report, "Викл", subject="Операційні", work_type="lab", work_num=2, dry_run=True)
+
+    # Робота №4 була «Відхилений» -> допускається без allow_duplicate; №5 нова -> теж допускається
+    res = client.send_file_express(report, "Викл", subject="Операційні", work_type="lab", work_num=5, dry_run=True)
+    assert res["dry_run"] is True and res["sent"] is False
+    assert res["teacher"] == {"id": "777", "name": "Викл А.Б."}
+    assert res["subject"] == {"id": "1605", "name": "Операційні системи"}
+    assert res["title"] == "Лабораторна робота 5 - Операційні системи"
+
+    client.close()
+
+
+def test_mcp_send_work_requires_env_flag(tmp_path, monkeypatch):
+    from jetiq import mcp_server
+
+    report = tmp_path / "lab5.pdf"
+    report.write_bytes(b"%PDF-1.4 test")
+    monkeypatch.delenv("JETIQ_ALLOW_UPLOAD", raising=False)
+    out = mcp_server.send_work(str(report), "Викл", subject="Операційні", work_type="lab", work_num=5, confirm=True)
+    assert out["ok"] is False and "JETIQ_ALLOW_UPLOAD=1" in out["reason"]
+
+
+def test_send_handles_post_403_when_upload_succeeded(tmp_path, monkeypatch):
+    from jetiq.client import JetIQClient, JetIQError
+    from jetiq.models import FileExpress, Upload
+
+    report = tmp_path / "lab8.pdf"
+    report.write_bytes(b"%PDF-1.4 test")
+    before = parsers.parse_file_express(F2T_HTML)
+    after = FileExpress(
+        subjects=before.subjects,
+        work_types=before.work_types,
+        uploads=[
+            Upload(
+                date="16.12.2026 15:03",
+                description="Лабораторна робота 8 - Операційні системи",
+                subject="Операційні системи",
+                work_type="Лабораторна робота",
+                work_num=8,
+                teacher="Викл А.Б.",
+                teacher_full="Викл А.Б.",
+                file_name="999_lab8.pdf",
+                file_id=999,
+                size="1.00KB",
+                status="Надісланий",
+            ),
+            *before.uploads,
+        ],
+    )
+    calls = iter([before, after])
+    client = JetIQClient(cookies={"PHPSESSID": "dummy"})
+    monkeypatch.setattr(client, "file_express", lambda: next(calls))
+    monkeypatch.setattr(client, "find_teachers", lambda q: [{"id": "777", "name": "Викл А.Б."}])
+
+    def fake_request(method, url, **kwargs):
+        raise JetIQError("JetIQ відповів HTTP 403 на " + url)
+
+    monkeypatch.setattr(client, "_request", fake_request)
+    res = client.send_file_express(report, "Викл", subject="Операційні", work_type="lab", work_num=8, dry_run=False)
+    assert res["sent"] is True and res["upload"]["file_id"] == 999
+    client.close()
+
+
+def test_resolve_material_url_and_download_my_upload_exists(tmp_path, monkeypatch):
+    import httpx
+    from jetiq import mcp_server
+    from jetiq.client import JetIQClient
+
+    client = JetIQClient(cookies={"PHPSESSID": "dummy"})
+    monkeypatch.setattr(
+        client,
+        "_request",
+        lambda method, url, **kw: httpx.Response(302, headers={"location": "https://meet.google.com/abc-defg-hij"}),
+    )
+    info = client.resolve_material_url("https://iq.vntu.edu.ua/method/read_url.php?id=1")
+    assert info["kind"] == "redirect" and info["resolved_url"] == "https://meet.google.com/abc-defg-hij"
+    client.close()
+
+    def raise_exists(*args, **kwargs):
+        raise FileExistsError(f"Файл уже існує: {tmp_path / '11_file.pdf'}")
+
+    monkeypatch.setattr(mcp_server, "_c", lambda: type("Dummy", (), {"download": raise_exists})())
+    out = mcp_server.download_my_upload(11, str(tmp_path))
+    assert out["ok"] is True and out["data"]["note"] == "файл уже був"

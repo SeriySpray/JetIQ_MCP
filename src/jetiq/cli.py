@@ -127,6 +127,21 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--subject", help="фільтр за частиною назви дисципліни")
     s.set_defaults(func=lambda a, c: _out(c.submission_report(a.subject)))
 
+    s = sub.add_parser("teachers", help="пошук викладачів у Файл-Експресі за прізвищем або ID")
+    s.add_argument("query", help="прізвище (>=3 символи) або числовий ID")
+    s.set_defaults(func=lambda a, c: _out(c.find_teachers(a.query)))
+
+    s = sub.add_parser("send", help="надіслати роботу викладачеві через Файл-Експрес (за замовчуванням dry-run)")
+    s.add_argument("file", help="шлях до локального файлу (< 64 МБ)")
+    s.add_argument("--teacher", required=True, help="ПІБ, частина прізвища або ID викладача")
+    s.add_argument("--subject", help="назва або частина назви дисципліни")
+    s.add_argument("--type", dest="work_type", default="other", help="тип роботи: lab, pract, kurs-p, kurs-r, referate, other")
+    s.add_argument("--num", type=int, help="номер роботи (1..16)")
+    s.add_argument("--title", help="власний опис файлу замість автоматичного")
+    s.add_argument("--allow-duplicate", action="store_true", help="дозволити повторне надсилання тієї самої роботи")
+    s.add_argument("--confirm", action="store_true", help="виконати реальне надсилання (без цього лише перевірка)")
+    s.set_defaults(func=_cmd_send)
+
     s = sub.add_parser("tests", help="мої результати тестування: середня оцінка, бал, спроби")
     s.add_argument("--search", help="фільтр за частиною назви тесту")
     s.set_defaults(func=lambda a, c: _out([r for r in c.test_results() if not a.search or a.search.lower() in r.title.lower()]))
@@ -192,15 +207,39 @@ def _cmd_uploads(args: argparse.Namespace, client: JetIQClient) -> None:
     _out(uploads)
 
 
+def _cmd_send(args: argparse.Namespace, client: JetIQClient) -> None:
+    _out(
+        client.send_file_express(
+            args.file,
+            args.teacher,
+            subject=args.subject,
+            work_type=args.work_type,
+            work_num=args.num,
+            title=args.title,
+            allow_duplicate=args.allow_duplicate,
+            dry_run=not args.confirm,
+        )
+    )
+
+
 def _cmd_download(args: argparse.Namespace, client: JetIQClient) -> None:
     card = client.materials(args.card_id)
     match = next((m for m in card.materials if m.code == args.code), None)
     if match is None:
         raise JetIQError(f"Матеріал {args.code} не знайдено в дисципліні {args.card_id}.")
-    if match.link_kind != "file" or not match.url:
+    target_url = match.url
+    if match.link_kind == "url" and match.url and "read_url.php" in match.url:
+        info = client.resolve_material_url(match.url)
+        resolved = info["resolved_url"]
+        if "getfile.php" in resolved:
+            target_url = resolved
+        else:
+            _out({"code": match.code, "title": match.title, "url": match.url, "resolved_url": resolved, "note": "це посилання, а не файл"})
+            return
+    elif match.link_kind != "file" or not match.url:
         _out({"code": match.code, "title": match.title, "url": match.url, "note": "це посилання, а не файл"})
         return
-    path = client.download(match.url, args.out, overwrite=args.overwrite)
+    path = client.download(target_url, args.out, overwrite=args.overwrite)
     _out({"code": match.code, "title": match.title, "path": str(path), "size": path.stat().st_size})
 
 

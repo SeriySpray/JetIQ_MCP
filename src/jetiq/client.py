@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import re
 import time
 from pathlib import Path
@@ -40,6 +41,15 @@ CABINET_URL = "https://iq.vntu.edu.ua/b04213/stud_cab/index.php"
 FILE_EXPRESS_URL = "https://iq.vntu.edu.ua/b04213/file2teacher/"
 RESULTS_URL = "https://iq.vntu.edu.ua/b04213/stud_cab/view_srs_log.php"
 USER_AGENT = "JetIQ-MCP/0.1"
+MAX_UPLOAD_BYTES = 64 * 1024 * 1024
+WORK_TYPE_LABELS: dict[str, str] = {
+    "lab": "Лабораторна робота",
+    "pract": "Практична робота",
+    "kurs-p": "Курсовий проєкт",
+    "kurs-r": "Курсова робота",
+    "referate": "Реферат",
+    "other": "Інше",
+}
 
 
 class JetIQError(Exception):
@@ -268,6 +278,179 @@ class JetIQClient:
             names = [n for n in names if q in n.lower()]
         return [_subject_report(name, [u for u in fe.uploads if u.subject == name]) for name in names]
 
+    def find_teachers(self, query: str) -> list[dict[str, str]]:
+        """Пошук викладачів у Файл-Експресі за прізвищем (>=3 символи) або числовим ID."""
+        q = query.strip()
+        if not q:
+            raise JetIQError("Вкажіть прізвище (>=3 символи) або числовий ID викладача.")
+        is_num = q.isdigit()
+        if not is_num and len(q) < 3:
+            raise JetIQError("Запит для пошуку викладача має містити щонайменше 3 символи.")
+        payload = {"n": "1", "getlnm": q} if is_num else {"getlnm": q}
+        url = urljoin(FILE_EXPRESS_URL, "login.php")
+
+        def run() -> list[dict[str, str]]:
+            resp = self._request("POST", url, data=payload, auth=True, follow_redirects=False)
+            if resp.status_code in (301, 302, 303, 307, 308) or parsers.needs_login(resp.text):
+                raise AuthRequired("Сесія JetIQ недійсна або закінчилась.")
+            try:
+                data = resp.json()
+            except ValueError:
+                return []
+            if not isinstance(data, list):
+                return []
+            return [
+                {"id": str(item["id"]), "name": str(item["t_name"]).strip()}
+                for item in data
+                if isinstance(item, dict) and item.get("id") and item.get("t_name")
+            ]
+
+        return self._authed(run)
+
+    def send_file_express(
+        self,
+        file_path: str | Path,
+        teacher: str | int,
+        *,
+        subject: str | None = None,
+        work_type: str = "other",
+        work_num: int | None = None,
+        title: str | None = None,
+        allow_duplicate: bool = False,
+        dry_run: bool = True,
+    ) -> dict[str, Any]:
+        """Надсилає файл викладачеві через Файл-Експрес (або готує перевірку при dry_run=True)."""
+        path = Path(file_path).expanduser()
+        if not path.exists() or not path.is_file():
+            raise JetIQError(f"Файл не знайдено: {path}")
+        size = path.stat().st_size
+        if size <= 0:
+            raise JetIQError(f"Файл порожній: {path}")
+        if size > MAX_UPLOAD_BYTES:
+            raise JetIQError(f"Файл перевищує ліміт 64 МБ ({size} байт): {path}")
+
+        if work_num is not None and not (1 <= work_num <= 16):
+            raise JetIQError(f"Номер роботи має бути від 1 до 16, отримано: {work_num}")
+
+        fe = self.file_express()
+        wtype_code, wtype_label = _resolve_work_type(work_type, fe.work_type_codes or WORK_TYPE_LABELS)
+        subj_id, subj_name = _resolve_subject(subject, fe)
+        tid, tname = self._resolve_teacher(str(teacher))
+        final_title = _format_upload_title(wtype_code, wtype_label, work_num, subj_name, title)
+        if not final_title:
+            raise JetIQError("Не вдалося сформувати опис файлу (title): вкажіть предмет, тип роботи або title.")
+
+        duplicates = _find_duplicates(fe.uploads, subj_name, wtype_label, work_num, final_title)
+        if duplicates and not allow_duplicate:
+            last = duplicates[0]
+            raise JetIQError(
+                f"Робота вже надсилалась ({last.date}, статус «{last.status}», файл {last.file_name}). "
+                "Щоб надіслати повторно, явно вкажіть allow_duplicate=True."
+            )
+
+        summary: dict[str, Any] = {
+            "dry_run": dry_run,
+            "sent": False,
+            "teacher": {"id": tid, "name": tname},
+            "subject": {"id": subj_id, "name": subj_name or "Інша"},
+            "work_type": wtype_code,
+            "work_type_label": wtype_label,
+            "work_num": work_num,
+            "title": final_title,
+            "file": {"path": str(path.resolve()), "name": path.name, "size": size},
+            "duplicate_override": bool(duplicates and allow_duplicate),
+        }
+        if dry_run:
+            return summary
+
+        mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        content = path.read_bytes()
+        form_data = {
+            "card_id": "0",
+            "res_id": "0",
+            "tid": "",
+            "lid": tid,
+            "file_base64": "",
+            "file_size": "",
+            "file_mime": "",
+            "file_name": "",
+            "lnm": tname,
+            "work_type": wtype_code,
+            "work_num": str(work_num) if work_num is not None else "",
+            "work_subj": subj_id,
+            "title": final_title,
+            "new": "Надіслати",
+        }
+        post_url = urljoin(FILE_EXPRESS_URL, "index.php")
+        before_ids = {u.file_id for u in fe.uploads if u.file_id is not None}
+
+        def run() -> FileExpress:
+            try:
+                resp = self._request(
+                    "POST",
+                    post_url,
+                    data=form_data,
+                    files={"myfile": (path.name, content, mime)},
+                    headers={"Referer": FILE_EXPRESS_URL},
+                    auth=True,
+                    follow_redirects=True,
+                )
+            except JetIQError:
+                # Деякі гілки file2teacher/index.php відповідають 403 вже після збереження файлу —
+                # звіряємо фактичний список у Файл-Експресі перед тим, як вважати відправку невдалою.
+                after_check = self.file_express()
+                if any(
+                    u.file_id not in before_ids
+                    and u.description == final_title
+                    and tname.split()[0] in (u.teacher_full or u.teacher)
+                    for u in after_check.uploads
+                ):
+                    return after_check
+                raise
+            if parsers.needs_login(resp.text):
+                raise AuthRequired("Сесія JetIQ недійсна або закінчилась.")
+            if "table-bordered" in resp.text:
+                return parsers.parse_file_express(resp.text)
+            return self.file_express()
+
+        after = self._authed(run)
+        matched = next(
+            (
+                u
+                for u in after.uploads
+                if u.file_id not in before_ids
+                and u.description == final_title
+                and tname.split()[0] in (u.teacher_full or u.teacher)
+            ),
+            None,
+        )
+        if matched is None:
+            matched = next(
+                (u for u in after.uploads if u.description == final_title and tname.split()[0] in (u.teacher_full or u.teacher)),
+                None,
+            )
+        if matched is None:
+            raise JetIQError(
+                "Сервер прийняв запит, але новий запис не знайдено у списку Файл-Експресу. "
+                "Перевірте my_uploads перед повторною спробою."
+            )
+        summary["sent"] = True
+        summary["upload"] = matched.to_dict()
+        return summary
+
+    def _resolve_teacher(self, query: str) -> tuple[str, str]:
+        matches = self.find_teachers(query)
+        if not matches:
+            raise JetIQError(f"Викладача за запитом '{query}' не знайдено.")
+        q_low = query.strip().lower()
+        exact = [m for m in matches if m["name"].lower() == q_low or m["id"] == query.strip()]
+        if len(exact) == 1:
+            return exact[0]["id"], exact[0]["name"]
+        if len(matches) == 1:
+            return matches[0]["id"], matches[0]["name"]
+        variants = "; ".join(f"{m['name']} (id={m['id']})" for m in matches[:10])
+        raise JetIQError(f"Знайдено кілька викладачів за запитом '{query}': {variants}. Уточніть ПІБ або ID.")
+
     def _results_page(self) -> str:
         resp = self._request("GET", RESULTS_URL, auth=True, follow_redirects=False)
         if resp.status_code in (301, 302, 303, 307, 308) or parsers.needs_login(resp.text):
@@ -339,6 +522,29 @@ class JetIQClient:
     def download(self, url: str, dest_dir: str | Path = ".", *, overwrite: bool = False) -> Path:
         """Завантажує файл матеріалу. `url` береться з Material.url після materials()."""
         return self._authed(lambda: self._download(url, dest_dir, overwrite=overwrite))
+
+    def resolve_material_url(self, url: str) -> dict[str, Any]:
+        """Розкриває посилання read_url.php у кінцевий URL (без завантаження зовнішнього ресурсу)."""
+        parsed = urlparse(url)
+        if parsed.hostname not in {"iq.vntu.edu.ua", "jetiq.vntu.edu.ua"} or "read_url.php" not in parsed.path:
+            return {"url": url, "resolved_url": url, "kind": "direct"}
+
+        def run() -> dict[str, Any]:
+            resp = self._request("GET", url, auth=True, follow_redirects=False)
+            if resp.status_code in (301, 302, 303, 307, 308):
+                loc = resp.headers.get("location") or ""
+                if not loc:
+                    raise JetIQError("JetIQ повернув порожній редірект для read_url.php.")
+                target = urljoin(url, loc)
+                if parsers.needs_login(resp.text):
+                    raise AuthRequired("Сесія JetIQ недійсна або закінчилась.")
+                return {"url": url, "resolved_url": target, "kind": "redirect"}
+            if parsers.needs_login(resp.text):
+                raise AuthRequired("Сесія JetIQ недійсна або закінчилась.")
+            text = parsers.html_to_text(resp.text)
+            return {"url": url, "resolved_url": url, "kind": "html", "text": text[:1000]}
+
+        return self._authed(run)
 
     def _download(self, url: str, dest_dir: str | Path, *, overwrite: bool) -> Path:
         parsed = urlparse(url)
@@ -418,6 +624,78 @@ def _subject_report(name: str, uploads: list[Upload]) -> dict[str, Any]:
         "missing_numbers": missing,
         "nothing_sent": not uploads,
     }
+
+
+def _resolve_work_type(work_type: str, available: dict[str, str]) -> tuple[str, str]:
+    q = (work_type or "other").strip()
+    q_low = q.lower()
+    if q_low in available:
+        return q_low, available[q_low]
+    for code, label in available.items():
+        if label.lower() == q_low or q_low in label.lower():
+            return code, label
+    variants = ", ".join(f"{k} ({v})" for k, v in available.items())
+    raise JetIQError(f"Невідомий тип роботи '{work_type}'. Доступні: {variants}")
+
+
+def _resolve_subject(subject: str | None, fe: FileExpress) -> tuple[str, str]:
+    if not subject or not subject.strip():
+        return "-1", ""
+    q = subject.strip()
+    if q == "-1" or q.lower() == "інша":
+        return "-1", ""
+    for name, sid in fe.subject_ids.items():
+        if sid == q or name.lower() == q.lower():
+            return sid, name
+    q_low = q.lower()
+    matches = [(name, fe.subject_ids.get(name, "-1")) for name in fe.subjects if q_low in name.lower()]
+    if len(matches) == 1:
+        return matches[0][1], matches[0][0]
+    if len(matches) > 1:
+        names = ", ".join(m[0] for m in matches)
+        raise JetIQError(f"Запит '{subject}' збігається з кількома дисциплінами: {names}")
+    avail = ", ".join(fe.subjects) if fe.subjects else "список порожній"
+    raise JetIQError(f"Дисципліну '{subject}' не знайдено серед поточних: {avail}")
+
+
+def _format_upload_title(
+    work_type_code: str,
+    work_type_label: str,
+    work_num: int | None,
+    subject_name: str,
+    custom_title: str | None = None,
+) -> str:
+    if custom_title and custom_title.strip():
+        return custom_title.strip()
+    no_num = "kurs" in work_type_code or "referate" in work_type_code
+    title = ""
+    if work_type_code != "other":
+        title = work_type_label
+        if work_num is not None and not no_num:
+            title += f" {work_num}"
+    if subject_name:
+        if title:
+            title += f" - {subject_name}"
+        else:
+            title = f"Файл з предмету: {subject_name}"
+    return title
+
+
+def _find_duplicates(
+    uploads: list[Upload],
+    subject_name: str,
+    work_type_label: str,
+    work_num: int | None,
+    title: str,
+) -> list[Upload]:
+    active = [u for u in uploads if u.status != "Відхилений"]
+    if subject_name and work_num is not None:
+        return [
+            u
+            for u in active
+            if u.subject == subject_name and u.work_type == work_type_label and u.work_num == work_num
+        ]
+    return [u for u in active if u.description == title]
 
 
 def _filename(disposition: str | None, url: str) -> str:

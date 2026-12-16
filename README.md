@@ -46,6 +46,8 @@ jetiq login
 | `jetiq grades 2964` | так | ваші бали за модулями, сума, ECTS, рейтинг |
 | `jetiq uploads [--subject ОС]` | так | Файл-Експрес: усі надіслані файли, статус («Прочитаний», «Надісланий», «Відхилений») і відповідь викладача |
 | `jetiq report [--subject ОС]` | так | що здано по кожній поточній дисципліні: роботи за номерами, відхилені, пропущені номери, предмети без жодного файлу |
+| `jetiq teachers Прізвище` | так | пошук викладачів у Файл-Експресі за прізвищем або ID |
+| `jetiq send file.pdf --teacher Прізвище --subject ОС --type lab --num 8 [--confirm]` | так | перевірка (`dry-run`) і надсилання роботи викладачеві (реально надсилає лише з `--confirm`) |
 | `jetiq tests [--search ЯПЗ]` | так | результати тестування: середня оцінка, середній бал, кількість спроб |
 | `jetiq test-attempts z_p1019n16` | так | окремі спроби одного тесту (дата, оцінка, бали) |
 | `jetiq subject-tests 115262` | так | тести дисципліни: які вже пройдено, а які ні |
@@ -90,7 +92,7 @@ Antigravity: у `~/.gemini/config/mcp_config.json` додайте
 
 Якщо `jetiq-mcp` не в `PATH`, вкажіть повний шлях, наприклад `.venv/bin/jetiq-mcp`.
 
-Для інших клієнтів запис такий: `{"command": "jetiq-mcp"}`. Інструменти: `my_profile`, `my_journals`, `my_grades`, `my_uploads`, `my_submission_report`, `my_test_results`, `my_test_attempts`, `my_subject_tests`, `download_my_upload`, `my_messages`, `my_markbook`, `my_subjects`, `materials`, `download_material`, а також каталог `faculties`, `specialties`, `semesters`, `subjects`.
+Для інших клієнтів запис такий: `{"command": "jetiq-mcp"}`. Інструменти: `my_profile`, `my_journals`, `my_grades`, `my_uploads`, `my_submission_report`, `search_teachers`, `send_work`, `my_test_results`, `my_test_attempts`, `my_subject_tests`, `download_my_upload`, `my_messages`, `my_markbook`, `my_subjects`, `materials`, `download_material`, а також каталог `faculties`, `specialties`, `semesters`, `subjects`.
 
 ### Скіл для агента
 
@@ -119,7 +121,7 @@ ln -s "$PWD" ~/.gemini/config/skills/vntu-lab-report     # Antigravity
 
 ## Обмеження
 
-- Доступ лише на читання. JetIQ MCP не надсилає файлів і повідомлень і не видаляє записи у Файл-Експресі: посилання на видалення парсер ігнорує.
+- За замовчуванням MCP працює в режимі читання. Надсилання робіт у Файл-Експресі (`send_work`) потребує змінної середовища `JETIQ_ALLOW_UPLOAD=1` та двоетапного підтвердження (`confirm=False` -> перевірка, `confirm=True` -> відправка). JetIQ MCP не надсилає повідомлень і не видаляє записи у Файл-Експресі: посилання на видалення парсер ігнорує.
 - «Пропущені номери» у звіті рахуються між 1 і найбільшим надісланим номером. Повного переліку обов'язкових робіт JetIQ не дає, тож роботи після останньої надісланої звіряйте з методичкою.
 - JetIQ MCP лише читає результати тестів і не відкриває самі тести. IP-адреси спроб не зберігаються. Фінансовий кабінет не підтримується.
 - Між запитами є пауза 0,5 с. Масового завантаження немає, кожен файл качається окремо.

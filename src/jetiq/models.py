@@ -113,6 +113,10 @@ class FileExpress(_Base):
     """Поточні дисципліни студента зі списку у формі надсилання."""
     work_types: list[str]
     uploads: list[Upload]
+    subject_ids: dict[str, str] = field(default_factory=dict)
+    """Відповідність «назва дисципліни -> value з select[name=work_subj]»."""
+    work_type_codes: dict[str, str] = field(default_factory=dict)
+    """Відповідність «код типу (lab, pract, ...) -> назва з select[name=work_type]»."""
 
 
 @dataclass

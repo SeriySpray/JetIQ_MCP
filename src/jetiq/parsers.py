@@ -97,16 +97,27 @@ def parse_file_express(html: str) -> FileExpress:
     """
     soup = _soup(html)
     subjects: list[str] = []
+    subject_ids: dict[str, str] = {}
     sel = soup.find("select", attrs={"name": "work_subj"})
     if sel is not None:
         for opt in sel.find_all("option"):
             name = _text(opt)
             if name and not name.startswith("(") and name != "Інша":
                 subjects.append(name)
+                val = str(opt.get("value") or "").strip()
+                if val:
+                    subject_ids[name] = val
     work_types: list[str] = []
+    work_type_codes: dict[str, str] = {}
     sel = soup.find("select", attrs={"name": "work_type"})
     if sel is not None:
-        work_types = [_text(o) for o in sel.find_all("option") if _text(o) and not _text(o).startswith("(")]
+        for o in sel.find_all("option"):
+            label = _text(o)
+            if label and not label.startswith("("):
+                work_types.append(label)
+                code = str(o.get("value") or "").strip()
+                if code:
+                    work_type_codes[code] = label
 
     uploads: list[Upload] = []
     table = soup.find("table", class_="table-bordered")
@@ -151,7 +162,13 @@ def parse_file_express(html: str) -> FileExpress:
                 teacher_response=response,
             )
         )
-    return FileExpress(subjects=subjects, work_types=work_types, uploads=uploads)
+    return FileExpress(
+        subjects=subjects,
+        work_types=work_types,
+        uploads=uploads,
+        subject_ids=subject_ids,
+        work_type_codes=work_type_codes,
+    )
 
 
 def parse_faculties(html: str) -> list[Faculty]:
