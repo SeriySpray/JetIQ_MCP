@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Електронні навчальні матеріали</title>
+	<meta name="description" content="Список спеціальностей університету">
+	<link rel='preconnect' href='https://fonts.googleapis.com'>
+	<link href='https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Inter:wght@400;500;600;700&display=swap' rel='stylesheet'>
+	<link href="css/method.css?v=1" rel="stylesheet">
+</head>
+
+  <body>
+    <div class="m-topbar">
+    <h1>Електронні навчальні матеріали</h1>
+    </div>
+    <div class="m-wrap-page">
+			<div class='m-filter-bar'>
+<a href='subj3.php' class='m-search-link'><svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='11' cy='11' r='7'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg> Шукати за назвою</a>
+<form action='index2.php' method='POST'>
+<select name='f_code' onchange="this.form.submit();">
+<option value='-1'>== Виберіть факультет ==</option>
+<!--<option value='-1'>Всі факультети</option>--><option value='267' >Відділ аспірантури та докторантури.</option><option value='347' >Кафедра Військової підготовки</option><option value='212' >Факультет будівництва, цивільної та екологічної інженерії</option><option value='205' >Факультет електроенергетики та електромеханіки</option><option value='206' >Факультет інтелектуальних інформаційних технологій та автоматизації</option><option value='211' >Факультет Інформаційних електронних систем</option><option value='210' selected>Факультет інформаційних технологій та комп`ютерної інженерії</option><option value='209' >Факультет машинобудування та транспорту</option><option value='208' >Факультет менеджменту та інформаційної безпеки</option></select>
+<label class='m-arc-check'><input type='checkbox' name='arc'   onchange="this.form.submit();"> архівні</label>
+</form>
+</div>			<div class="m-table-card">
+			<table class="m-table">
+				<thead>
+					<tr>
+						<th>N</th>
+						<th>Код спец.</th>
+						<th>Скор.</th>
+						<th>Спеціальність. Освітня програма.</th>
+						<th>Для груп</th>
+						<th title="Навігаторів навчальних ресурсів для стаціонару">ННРc</th>
+						<th title="Навігаторів навчальних ресурсів для заочників">ННРз</th>
+					</tr>
+				</thead>
+				<tbody>
+
+					<tr>
+						<td>1</td>
+						<td title='ID=4705'>015</td>
+						<td>ПО</td>
+						<td><a href='sem2.php?spec=4705&f_code=210' target='_blank'>Професійна освіта. Професійна освіта (Цифрові технології).</a></td>
+						<td>1ПО-23б, 1ПО-24б</td>
+						<td><b>41</b></td>
+						<td><b>1</b></td>
+					</tr>
+					<tr>
+						<td>2</td>
+						<td title='ID=4645'>121</td>
+						<td>ПІ</td>
+						<td><a href='sem2.php?spec=4645&f_code=210' target='_blank'>Інженерія програмного забезпечення. Інженерія програмного забезпечення.</a></td>
+						<td>1ПІ-23б, 1ПІ-24б, 2ПІ-23б, 2ПІ-24б, 3ПІ-23б, 3ПІ-24б, 4ПІ-23б, 4ПІ-24б, 5ПІ-23б, 5ПІ-24б, 6ПІ-23б, 6ПІ-24б</td>
+						<td><b>93</b></td>
+						<td><b>2</b></td>
+					</tr>
+					<tr>
+						<td>3</td>
+						<td title='ID=4704'>123</td>
+						<td>КІ</td>
+						<td><a href='sem2.php?spec=4704&f_code=210' target='_blank'>Комп`ютерна інженерія. Комп`ютерна інженерія.</a></td>
+						<td>1КІ-23б, 1КІ-24б, 1КІ-24мс2, 2КІ-23б, 2КІ-24б</td>
+						<td><b>91</b></td>
+						<td><b>25</b></td>
+					</tr>
+					<tr>
+						<td>4</td>
+						<td title='ID=4711'>123</td>
+						<td>СП</td>
+						<td><a href='sem2.php?spec=4711&f_code=210' target='_blank'>Комп`ютерна інженерія. Системне програмування.</a></td>
+						<td>1СП-23б, 1СП-24б</td>
+						<td><b>67</b></td>
+						<td><b>2</b></td>
+					</tr>
+					<tr>
+						<td>5</td>
+						<td title='ID=5062'>125</td>
+						<td></td>
+						<td><a href='sem2.php?spec=5062&f_code=210' target='_blank'>Кібербезпека та захист інформації. Кібербезпека критичних систем.</a></td>
+						<td>1БКС-23б, 1БКС-24б</td>
+						<td><b>45</b></td>
+						<td><b>-</b></td>
+					</tr>
+					<tr>
+						<td>6</td>
+						<td title='ID=5063'>125</td>
+						<td></td>
+						<td><a href='sem2.php?spec=5063&f_code=210' target='_blank'>Кібербезпека та захист інформації. Безпека інформаційних і комунікаційних систем.</a></td>
+						<td>1БС-23б, 1БС-24б, 2БС-23б, 2БС-24б</td>
+						<td><b>44</b></td>
+						<td><b>-</b></td>
+					</tr>
+					<tr>
+						<td>7</td>
+						<td title='ID=4843'>A5</td>
+						<td>ПО</td>
+						<td><a href='sem2.php?spec=4843&f_code=210' target='_blank'>Професійна освіта. Професійна освіта (Цифрові технології).</a></td>
+						<td>1ПО-25б, 1ПО-26б</td>
+						<td><b>47</b></td>
+						<td><b>-</b></td>
+					</tr>
+					<tr>
+						<td>8</td>
+						<td title='ID=5064'>F2</td>
+						<td>ІПЗ</td>
+						<td><a href='sem2.php?spec=5064&f_code=210' target='_blank'>Інженерія програмного забезпечення. Інженерія програмного забезпечення.</a></td>
+						<td>1ПІ-25б, 1ПІ-25м, 1ПІ-26б, 1ПІ-26м, 2ПІ-25б, 2ПІ-25м, 2ПІ-26б, 2ПІ-26м, 3ПІ-25б, 3ПІ-26б, 4ПІ-25б, 4ПІ-26б, 5ПІ-25б, 5ПІ-26б, 6ПІ-25б, 6ПІ-26б</td>
+						<td><b>61</b></td>
+						<td><b>1</b></td>
+					</tr>
+					<tr>
+						<td>9</td>
+						<td title='ID=4949'>F5</td>
+						<td>БІКС</td>
+						<td><a href='sem2.php?spec=4949&f_code=210' target='_blank'>Кібербезпека та захист інформації. Безпека інформаційних і комунікаційних систем.</a></td>
+						<td>1БС-25б, 1БС-25м, 1БС-26б, 1БС-26м, 2БС-25б, 2БС-26б</td>
+						<td><b>58</b></td>
+						<td><b>-</b></td>
+					</tr>
+					<tr>
+						<td>10</td>
+						<td title='ID=4970'>F5</td>
+						<td>ЕХКБ</td>
+						<td><a href='sem2.php?spec=4970&f_code=210' target='_blank'>Кібербезпека та захист інформації. Етичний хакінг і кібербезпека.</a></td>
+						<td>1ЕХКБ-25б, 1ЕХКБ-26б, 2ЕХКБ-26б</td>
+						<td><b>31</b></td>
+						<td><b>-</b></td>
+					</tr>
+					<tr>
+						<td>11</td>
+						<td title='ID=5083'>F7</td>
+						<td>СП</td>
+						<td><a href='sem2.php?spec=5083&f_code=210' target='_blank'>Комп`ютерна інженерія. Системне програмування.</a></td>
+						<td>1СП-25б, 1СП-26б</td>
+						<td><b>33</b></td>
+						<td><b>-</b></td>
+					</tr>
+					<tr>
+						<td>12</td>
+						<td title='ID=4947'>F7</td>
+						<td>КІ</td>
+						<td><a href='sem2.php?spec=4947&f_code=210' target='_blank'>Комп`ютерна інженерія. Комп`ютерна інженерія.</a></td>
+						<td>1КІ-25б, 1КІ-25м, 1КІ-25мс2, 1КІ-26б, 1КІ-26м, 2КІ-25б, 2КІ-25м, 2КІ-26б</td>
+						<td><b>76</b></td>
+						<td><b>2</b></td>
+					</tr>				</tbody>
+			</table>
+			</div>
+			<div class='m-table-card' style='margin-top:16px;'>
+			<h4>Ефективність використання навчальних ресурсів JetIQ станом на <b>26-11-2026</b>*</h4>
+			<ul>
+				<li>навігаторів навчальних ресурсів : <b>9 043</b> шт.</li>
+				<li><b>завантажено</b> матеріалів з персональних репозиторіїв : <b>584 936</b> разів</li>
+				<li> -"- матеріалів з файлових архівів : <b>225 819</b> разів</li>
+				<li> -"- матеріалів з навчального репозиторію університету: <b>52 421</b> разів</li>
+				<li> -"- матеріалів із зовнішніх інтернет-ресурсів : <b>597 162</b> разів</li>
+				<li><b>одержано відповідей</b> на питання електронних тестів TestIQ : <b>1 003 457</b></li>
+			</ul>
+		<small>* з початку навчального року.</small>
+		</div>
+	</div>

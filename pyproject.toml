@@ -1,0 +1,33 @@
+[project]
+name = "jetapi"
+version = "0.1.0"
+description = "Неофіційний клієнт JetIQ (ВНТУ): навчальні матеріали, журнали успішності і завантаження файлів. Бібліотека, CLI і MCP-сервер."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "httpx>=0.27",
+    "beautifulsoup4>=4.12",
+    "keyring>=25",
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.3"]
+all = ["mcp>=2.3"]
+
+[project.scripts]
+jetapi = "jetapi.cli:main"
+jetapi-mcp = "jetapi.mcp_server:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jetapi"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

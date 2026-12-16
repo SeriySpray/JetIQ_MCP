@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Електронні навчальні матеріали</title>
+	<meta name="description" content="Список спеціальностей університету">
+	<link rel='preconnect' href='https://fonts.googleapis.com'>
+	<link href='https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Inter:wght@400;500;600;700&display=swap' rel='stylesheet'>
+	<link href="css/method.css?v=1" rel="stylesheet">
+</head>
+
+  <body>
+    <div class="m-topbar">
+    <h1>Електронні навчальні матеріали</h1>
+    </div>
+    <div class="m-wrap-page">
+			<div class='m-filter-bar'>
+<a href='subj3.php' class='m-search-link'><svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='11' cy='11' r='7'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg> Шукати за назвою</a>
+<form action='index2.php' method='POST'>
+<select name='f_code' onchange="this.form.submit();">
+<option value='-1'>== Виберіть факультет ==</option>
+<!--<option value='-1'>Всі факультети</option>--><option value='267' >Відділ аспірантури та докторантури.</option><option value='347' >Кафедра Військової підготовки</option><option value='212' >Факультет будівництва, цивільної та екологічної інженерії</option><option value='205' >Факультет електроенергетики та електромеханіки</option><option value='206' >Факультет інтелектуальних інформаційних технологій та автоматизації</option><option value='211' >Факультет Інформаційних електронних систем</option><option value='210' >Факультет інформаційних технологій та комп`ютерної інженерії</option><option value='209' >Факультет машинобудування та транспорту</option><option value='208' >Факультет менеджменту та інформаційної безпеки</option></select>
+<label class='m-arc-check'><input type='checkbox' name='arc'   onchange="this.form.submit();"> архівні</label>
+</form>
+</div>			<div class="m-table-card">
+			<table class="m-table">
+				<thead>
+					<tr>
+						<th>N</th>
+						<th>Код спец.</th>
+						<th>Скор.</th>
+						<th>Спеціальність. Освітня програма.</th>
+						<th>Для груп</th>
+						<th title="Навігаторів навчальних ресурсів для стаціонару">ННРc</th>
+						<th title="Навігаторів навчальних ресурсів для заочників">ННРз</th>
+					</tr>
+				</thead>
+				<tbody>
+				</tbody>
+			</table>
+			</div>
+			<div class='m-table-card' style='margin-top:16px;'>
+			<h4>Ефективність використання навчальних ресурсів JetIQ станом на <b>26-11-2026</b>*</h4>
+			<ul>
+				<li>навігаторів навчальних ресурсів : <b>9 043</b> шт.</li>
+				<li><b>завантажено</b> матеріалів з персональних репозиторіїв : <b>584 934</b> разів</li>
+				<li> -"- матеріалів з файлових архівів : <b>225 817</b> разів</li>
+				<li> -"- матеріалів з навчального репозиторію університету: <b>52 421</b> разів</li>
+				<li> -"- матеріалів із зовнішніх інтернет-ресурсів : <b>597 155</b> разів</li>
+				<li><b>одержано відповідей</b> на питання електронних тестів TestIQ : <b>1 003 453</b></li>
+			</ul>
+		<small>* з початку навчального року.</small>
+		</div>
+	</div>

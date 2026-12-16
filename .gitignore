@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+.env
+session.json
+jetiq_materials/
+*.part
+
+# Локальні налаштування агента (містять шляхи цієї машини)
+.mcp.json
+.claude/
+jetiq_uploads/
+.DS_Store
