@@ -9,7 +9,7 @@
 Потрібен Python 3.10 або новіший.
 
 ```sh
-pip install "jetapi[all] @ git+https://github.com/SeriySpray/JetAPI"
+pip install "jetapi[all] @ git+https://github.com/SeriySpray/JetIQ_MCP"
 ```
 
 Або з локальної копії: `pip install -e ".[all]"`. Додаткова залежність `mcp` потрібна для MCP-сервера.
