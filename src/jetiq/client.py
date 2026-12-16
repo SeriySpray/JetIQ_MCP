@@ -39,11 +39,11 @@ AUTH_BASE = "https://iq.vntu.edu.ua/method/"
 CABINET_URL = "https://iq.vntu.edu.ua/b04213/stud_cab/index.php"
 FILE_EXPRESS_URL = "https://iq.vntu.edu.ua/b04213/file2teacher/"
 RESULTS_URL = "https://iq.vntu.edu.ua/b04213/stud_cab/view_srs_log.php"
-USER_AGENT = "JetAPI/0.1"
+USER_AGENT = "JetIQ-MCP/0.1"
 
 
 class JetIQError(Exception):
-    """Загальна помилка JetAPI."""
+    """Загальна помилка JetIQ MCP."""
 
 
 class AuthRequired(JetIQError):
@@ -52,7 +52,7 @@ class AuthRequired(JetIQError):
     def __init__(self, message: str | None = None) -> None:
         super().__init__(
             message
-            or "Потрібна сесія JetIQ. Виконайте `jetapi login` у терміналі (логін і пароль JetIQ)."
+            or "Потрібна сесія JetIQ. Виконайте `jetiq login` у терміналі (логін і пароль JetIQ)."
         )
 
 
@@ -186,7 +186,7 @@ class JetIQClient:
             try:
                 cookies = session.relogin()
             except session.LoginError as exc:
-                raise AuthRequired(f"Автоматичний вхід не вдався: {exc} Виконайте `jetapi login`.") from exc
+                raise AuthRequired(f"Автоматичний вхід не вдався: {exc} Виконайте `jetiq login`.") from exc
             if not cookies:
                 raise
             self._cookies = cookies
@@ -356,7 +356,7 @@ class JetIQClient:
             if ctype.startswith("text/html"):
                 body = resp.read().decode(resp.encoding or "utf-8", errors="replace")
                 if parsers.needs_login(body):
-                    raise AuthRequired("Сесія JetIQ недійсна або закінчилась. Повторіть `jetapi login`.")
+                    raise AuthRequired("Сесія JetIQ недійсна або закінчилась. Повторіть `jetiq login`.")
                 raise JetIQError("Замість файлу JetIQ повернув HTML-сторінку.")
             name = _filename(resp.headers.get("content-disposition"), url)
             target = dest / name

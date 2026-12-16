@@ -1,4 +1,4 @@
-"""JetAPI: неофіційний клієнт навчальних матеріалів JetIQ (ВНТУ)."""
+"""JetIQ MCP: неофіційний клієнт навчальних матеріалів JetIQ (ВНТУ)."""
 
 from .client import AuthRequired, JetIQClient, JetIQError
 from .models import Faculty, Journal, Material, Semester, Specialty, Subject, SubjectCard, Teacher

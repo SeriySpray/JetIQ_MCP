@@ -5,9 +5,9 @@ POST https://iq.vntu.edu.ua/b04213/curriculum/api.php з полями login і p
 Відповідь містить ідентифікатор сесії (PHPSESSID) і профіль студента.
 
 Що зберігається на комп'ютері студента:
-- ~/.jetapi/session.json (права 0600): сесія, логін і короткий профіль. Пароля тут немає.
-- macOS Keychain / Windows Credential Manager / Secret Service (лише з `jetapi login --remember`):
-  пароль, щоб JetAPI міг сам увійти знову, коли сесія закінчиться.
+- ~/.jetiq/session.json (права 0600): сесія, логін і короткий профіль. Пароля тут немає.
+- macOS Keychain / Windows Credential Manager / Secret Service (лише з `jetiq login --remember`):
+  пароль, щоб JetIQ MCP міг сам увійти знову, коли сесія закінчиться.
 
 Альтернативи для середовищ без Keychain: змінні JETIQ_LOGIN і JETIQ_PASSWORD
 (автоматичний вхід) або JETIQ_SESSION (готовий PHPSESSID).
@@ -23,9 +23,9 @@ from typing import Any
 import httpx
 
 API_URL = "https://iq.vntu.edu.ua/b04213/curriculum/api.php"
-SESSION_DIR = Path(os.environ.get("JETAPI_HOME", Path.home() / ".jetapi"))
+SESSION_DIR = Path(os.environ.get("JETIQ_HOME", Path.home() / ".jetiq"))
 SESSION_FILE = SESSION_DIR / "session.json"
-KEYRING_SERVICE = "jetapi-jetiq"
+KEYRING_SERVICE = "jetiq-mcp"
 
 PROFILE_FIELDS = (
     "id", "u_name", "u_login", "gr_id", "gr_name", "course_num", "spring",
@@ -37,7 +37,7 @@ class LoginError(Exception):
     """Невірний логін або пароль, або JetIQ не видав сесію."""
 
 
-def api_login(login: str, password: str, *, timeout: float = 30.0, user_agent: str = "JetAPI/0.1") -> dict[str, Any]:
+def api_login(login: str, password: str, *, timeout: float = 30.0, user_agent: str = "JetIQ-MCP/0.1") -> dict[str, Any]:
     """Входить у JetIQ і повертає {"session": PHPSESSID, "profile": {...}}. Пароль ніде не зберігається."""
     try:
         resp = httpx.post(

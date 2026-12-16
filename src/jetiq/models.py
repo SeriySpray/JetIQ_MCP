@@ -1,4 +1,4 @@
-"""Структури даних, які повертає JetAPI."""
+"""Структури даних, які повертає JetIQ MCP."""
 
 from __future__ import annotations
 

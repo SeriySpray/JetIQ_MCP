@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from jetapi import parsers
-from jetapi.client import _filename
+from jetiq import parsers
+from jetiq.client import _filename
 
 FX = Path(__file__).parent / "fixtures"
 
@@ -135,7 +135,7 @@ def test_file_express():
 
 
 def test_submission_report():
-    from jetapi.client import _subject_report
+    from jetiq.client import _subject_report
 
     fe = parsers.parse_file_express(F2T_HTML)
     os_rep = _subject_report("Операційні системи", [u for u in fe.uploads if u.subject == "Операційні системи"])

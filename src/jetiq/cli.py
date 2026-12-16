@@ -1,4 +1,4 @@
-"""Командний рядок: `jetapi <команда>`. Результат друкується як JSON."""
+"""Командний рядок: `jetiq <команда>`. Результат друкується як JSON."""
 
 from __future__ import annotations
 
@@ -34,8 +34,8 @@ def _cmd_login(args: argparse.Namespace) -> int:
     password = os.environ.get("JETIQ_PASSWORD") if args.password_env else None
     if not sys.stdin.isatty() and (not login or not password):
         _err(
-            "Для введення пароля потрібен інтерактивний термінал. Запустіть `jetapi login` у Terminal\n"
-            "або задайте JETIQ_LOGIN і JETIQ_PASSWORD та використайте `jetapi login --password-env`."
+            "Для введення пароля потрібен інтерактивний термінал. Запустіть `jetiq login` у Terminal\n"
+            "або задайте JETIQ_LOGIN і JETIQ_PASSWORD та використайте `jetiq login --password-env`."
         )
         return 2
     if not login:
@@ -61,7 +61,7 @@ def _cmd_login(args: argparse.Namespace) -> int:
     if state.get("remember"):
         _err("Пароль збережено в системному сховищі. Сесія оновлюватиметься автоматично.")
     elif remember:
-        _err("Не вдалося зберегти пароль (немає keyring). Коли сесія закінчиться, повторіть `jetapi login`.")
+        _err("Не вдалося зберегти пароль (немає keyring). Коли сесія закінчиться, повторіть `jetiq login`.")
     return 0
 
 
@@ -77,7 +77,7 @@ def _cmd_status(_: argparse.Namespace) -> int:
     state = session.load_state()
     with JetIQClient() as client:
         if not client.has_session and session.stored_credentials() is None:
-            _err("Сесії немає. Виконайте `jetapi login`.")
+            _err("Сесії немає. Виконайте `jetiq login`.")
             return 2
         try:
             client.journals()
@@ -92,7 +92,7 @@ def _cmd_status(_: argparse.Namespace) -> int:
 # -- розбір аргументів ---------------------------------------------------------
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="jetapi", description="Навчальні матеріали та журнали JetIQ (ВНТУ) з командного рядка.")
+    p = argparse.ArgumentParser(prog="jetiq", description="Навчальні матеріали та журнали JetIQ (ВНТУ) з командного рядка.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("login", help="увійти логіном і паролем JetIQ")
@@ -132,7 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=lambda a, c: _out([r for r in c.test_results() if not a.search or a.search.lower() in r.title.lower()]))
 
     s = sub.add_parser("test-attempts", help="окремі спроби одного тесту")
-    s.add_argument("test_code", help="код тесту з `jetapi tests`, напр. z_p1019n16")
+    s.add_argument("test_code", help="код тесту з `jetiq tests`, напр. z_p1019n16")
     s.set_defaults(func=lambda a, c: _out(c.test_attempts(a.test_code)))
 
     s = sub.add_parser("subject-tests", help="тести дисципліни: які пройдено, а які ні")
@@ -176,7 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("download", help="завантажити матеріал")
     s.add_argument("card_id", type=int)
-    s.add_argument("code", help="код матеріалу з `jetapi materials`")
+    s.add_argument("code", help="код матеріалу з `jetiq materials`")
     s.add_argument("-o", "--out", default=".", help="папка для збереження")
     s.add_argument("--overwrite", action="store_true")
     s.set_defaults(func=_cmd_download)

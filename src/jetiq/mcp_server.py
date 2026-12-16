@@ -1,6 +1,6 @@
-"""MCP-сервер JetAPI для ШІ-агентів (Claude Code, Cursor, Codex...).
+"""MCP-сервер JetIQ MCP для ШІ-агентів (Claude Code, Cursor, Codex...).
 
-Запуск: `jetapi-mcp` (stdio). Потребує `pip install 'jetapi[mcp]'`.
+Запуск: `jetiq-mcp` (stdio). Потребує `pip install 'jetiq-mcp[mcp]'`.
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from typing import Any
 try:
     from mcp.server import MCPServer
 except ImportError as exc:  # pragma: no cover
-    raise SystemExit("Для MCP-сервера встановіть: pip install 'jetapi[mcp]'") from exc
+    raise SystemExit("Для MCP-сервера встановіть: pip install 'jetiq-mcp[mcp]'") from exc
 
 from .client import AuthRequired, JetIQClient, JetIQError
 
 mcp = MCPServer(
-    "jetapi",
+    "jetiq",
     instructions=(
         "Навчальні матеріали і журнали JetIQ (ВНТУ) від імені студента. my_profile, my_journals і my_grades показують оцінки. Каталог: faculties -> specialties -> semesters -> subjects "
         "дає card_id дисципліни; або my_subjects для власних дисциплін студента. "
@@ -39,7 +39,7 @@ def _wrap(fn) -> Any:
     try:
         result = fn()
     except AuthRequired as exc:
-        return {"ok": False, "class": "auth", "reason": str(exc), "next": "Користувач має один раз виконати `jetapi login` у своєму терміналі. Не проси в нього пароль у чаті."}
+        return {"ok": False, "class": "auth", "reason": str(exc), "next": "Користувач має один раз виконати `jetiq login` у своєму терміналі. Не проси в нього пароль у чаті."}
     except JetIQError as exc:
         return {"ok": False, "class": "error", "reason": str(exc)}
     if isinstance(result, list):
@@ -169,7 +169,7 @@ def subjects(spec: int, sem: int, course: int, spring: bool, z: int = 0, f_code:
 
 @mcp.tool()
 def my_subjects() -> dict:
-    """Дисципліни поточного студента. Потрібна сесія (`jetapi login`)."""
+    """Дисципліни поточного студента. Потрібна сесія (`jetiq login`)."""
     return _wrap(lambda: _c().my_subjects())
 
 
