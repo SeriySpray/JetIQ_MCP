@@ -79,10 +79,29 @@ with JetIQClient() as jet:
 Claude Code:
 
 ```sh
-claude mcp add jetapi -- jetapi-mcp
+claude mcp add -s user jetapi -- jetapi-mcp
 ```
 
+Antigravity: у `~/.gemini/config/mcp_config.json` додайте
+
+```json
+{ "mcpServers": { "jetapi": { "command": "jetapi-mcp" } } }
+```
+
+Якщо `jetapi-mcp` не в `PATH`, вкажіть повний шлях, наприклад `.venv/bin/jetapi-mcp`.
+
 Для інших клієнтів запис такий: `{"command": "jetapi-mcp"}`. Інструменти: `my_profile`, `my_journals`, `my_grades`, `my_uploads`, `my_submission_report`, `my_test_results`, `my_test_attempts`, `my_subject_tests`, `download_my_upload`, `my_messages`, `my_markbook`, `my_subjects`, `materials`, `download_material`, а також каталог `faculties`, `specialties`, `semesters`, `subjects`.
+
+### Скіл для агента
+
+У `skills/jetiq/SKILL.md` лежить скіл: він пояснює агенту, коли звертатися до JetIQ, які інструменти викликати для типових питань («що я ще не здав з ОС», «як там тести з політології») і як читати статуси та бали. Формат спільний для Claude Code й Antigravity.
+
+```sh
+ln -s "$PWD/skills/jetiq" ~/.claude/skills/jetiq            # Claude Code
+ln -s "$PWD/skills/jetiq" ~/.gemini/config/skills/jetiq     # Antigravity
+```
+
+Якщо відкрити цей репозиторій в Antigravity, скіл підхопиться й без цього, через `.agents/skills.json`.
 
 ## Обмеження
 
