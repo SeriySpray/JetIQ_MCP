@@ -103,6 +103,20 @@ ln -s "$PWD/skills/jetiq" ~/.gemini/config/skills/jetiq     # Antigravity
 
 Якщо відкрити цей репозиторій в Antigravity, скіл підхопиться й без цього, через `.agents/skills.json`.
 
+### Скіл для лабораторних робіт
+
+`skills/vntu-lab-report/` допомагає агенту робити й оформлювати звіти лабораторних і практичних робіт за правилами кафедри ПЗ ВНТУ. Правила зведено з прийнятих звітів і методичок: титулка, поля, підписи рисунків і таблиць, типові причини відхилень, чекліст перед здачею. Скіл звіряє статуси й зауваження викладачів через MCP `jetiq`.
+
+Особисті дані скіл бере з двох файлів, яких немає в git:
+
+```sh
+cd skills/vntu-lab-report
+cp profile.example.md profile.md      # ПІБ, група, кафедра, тека з роботами
+cp subjects.example.md subjects.md    # профілі ваших предметів
+ln -s "$PWD" ~/.claude/skills/vntu-lab-report            # Claude Code
+ln -s "$PWD" ~/.gemini/config/skills/vntu-lab-report     # Antigravity
+```
+
 ## Обмеження
 
 - Доступ лише на читання. JetIQ MCP не надсилає файлів і повідомлень і не видаляє записи у Файл-Експресі: посилання на видалення парсер ігнорує.

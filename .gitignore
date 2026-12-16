@@ -15,3 +15,7 @@ jetiq_materials/
 .claude/
 jetiq_uploads/
 .DS_Store
+
+# Особисті дані скіла vntu-lab-report (заповнюються з шаблонів *.example.md)
+skills/vntu-lab-report/profile.md
+skills/vntu-lab-report/subjects.md
