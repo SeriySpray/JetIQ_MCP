@@ -117,6 +117,10 @@ class JetIQClient:
             raise AuthRequired()
         self._throttle()
         cookies = self._cookies if auth else None
+        # Сесією керуємо самі (self._cookies). Cookie, які JetIQ ставить у відповідях (наприклад,
+        # новий анонімний PHPSESSID після закінчення сесії), не повинні жити в сховищі httpx:
+        # інакше після автоматичного входу запит іде з двома PHPSESSID і сервер бере старий.
+        self._http.cookies.clear()
         try:
             resp = self._http.request(method, url, cookies=cookies, **kwargs)
         except httpx.HTTPError as exc:

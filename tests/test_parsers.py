@@ -282,3 +282,22 @@ def test_resolve_material_url_and_download_my_upload_exists(tmp_path, monkeypatc
     monkeypatch.setattr(mcp_server, "_c", lambda: type("Dummy", (), {"download": raise_exists})())
     out = mcp_server.download_my_upload(11, str(tmp_path))
     assert out["ok"] is True and out["data"]["note"] == "файл уже був"
+
+
+def test_request_ignores_cookies_set_by_server():
+    """Після закінчення сесії JetIQ ставить анонімний PHPSESSID; він не має перекривати нашу сесію."""
+    import httpx
+    from jetiq.client import JetIQClient
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("cookie", ""))
+        return httpx.Response(200, text="ok", headers={"set-cookie": "PHPSESSID=anon; Path=/"})
+
+    c = JetIQClient(cookies={"PHPSESSID": "first"}, min_interval=0)
+    c._http = httpx.Client(transport=httpx.MockTransport(handler))
+    c._request("GET", "https://iq.vntu.edu.ua/b04213/file2teacher/", auth=True)
+    c._cookies = {"PHPSESSID": "fresh"}
+    c._request("GET", "https://iq.vntu.edu.ua/b04213/file2teacher/", auth=True)
+    assert seen[1] == "PHPSESSID=fresh"
