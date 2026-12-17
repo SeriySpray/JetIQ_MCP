@@ -48,7 +48,7 @@ def _wrap(fn) -> Any:
     except JetIQError as exc:
         return {"ok": False, "class": "error", "reason": str(exc)}
     if isinstance(result, list):
-        return {"ok": True, "data": [r.to_dict() for r in result]}
+        return {"ok": True, "data": [r.to_dict() if hasattr(r, "to_dict") else r for r in result]}
     if hasattr(result, "to_dict"):
         return {"ok": True, "data": result.to_dict()}
     return {"ok": True, "data": result}
